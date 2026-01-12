@@ -37,27 +37,30 @@ class View:
 
         # --- Sezione 2: Filtraggio ---
         # TODO
-        self._dd_museo = ft.Dropdown(label = 'Museo',
-                                     width = 500,
-                                     hint_text = 'Selezionare un museo',
-                                     options = [],
-                                     on_change = self.controller.seleziona_museo
-                                     )
-        self._dd_epoca = ft.Dropdown(label = 'Epoca',
-                                     width = 500,
-                                     hint_text = "Selezionare un'epoca",
-                                     options = [],
-                                     on_change = self.controller.seleziona_epoca
-                                     )
+        self.dropdown_museo = ft.Dropdown(
+            label="Museo",
+            width=400,
+            options=[ft.dropdown.Option(key="None", text="Nessun Filtro")],
+            on_change=self.controller.aggiorna_valore_museo  # Callback collegata
+        )
 
+        self.controller.popola_dropdown_musei()
+
+        self.dropdown_epoca = ft.Dropdown(
+            label="Epoca",
+            width=300,
+            options=[ft.dropdown.Option(key='None', text='Nessun filtro')],
+            on_change=self.controller.aggiorna_valore_epoca
+        )
+        self.controller.popola_dropdown_epoche()
 
         # Sezione 3: Artefatti
         # TODO
-
-        self._mostra_artefatti = ft.ElevatedButton(text='Mostra Artefatti',
-                                                   width=200,
-                                                   on_click=self.controller.mostra_artefatti)
-        self._list_results = ft.ListView(spacing=20, expand=1)
+        pulsante_mostra_artefatti = ft.ElevatedButton(
+            'Mostra artefatti',
+            on_click=self.controller.mostra_artefatti
+        )
+        self.lista_artefatti = ft.ListView(expand=True, spacing=5, padding=10, auto_scroll=True)
 
 
         # --- Toggle Tema ---
@@ -73,23 +76,31 @@ class View:
 
             # Sezione 2: Filtraggio
             # TODO
-
-            ft.Row([self._dd_museo, self._dd_epoca], alignment = 'CENTER'),
+            ft.Row(
+                spacing=20,
+                controls=[self.dropdown_museo, self.dropdown_epoca],
+                alignment = ft.MainAxisAlignment.CENTER
+            ),
             ft.Divider(),
 
             # Sezione 3: Artefatti
-            # TODO
-
-            ft.Row([self._mostra_artefatti], alignment = 'CENTER'),
-            ft.Container(content=self._list_results, expand=True)
+            ft.Row(
+                spacing=200,
+                controls=[pulsante_mostra_artefatti],
+                alignment=ft.MainAxisAlignment.CENTER
+            ),
+            ft.Container(
+                content=self.lista_artefatti,
+                height=250,
+                border=ft.border.all(1, ft.Colors.BLACK),
+                padding=5,
+            ),
         )
 
         self.page.scroll = "adaptive"
-        self.controller.popola_dropdown_musei()
-        self.controller.popola_dropdown_epoca()
         self.page.update()
 
-    def cambia_tema(self):
+    def cambia_tema(self, e):
         """ Cambia tema scuro/chiaro """
         self.page.theme_mode = ft.ThemeMode.DARK if self.toggle_cambia_tema.value else ft.ThemeMode.LIGHT
         self.toggle_cambia_tema.label = "Tema scuro" if self.toggle_cambia_tema.value else "Tema chiaro"

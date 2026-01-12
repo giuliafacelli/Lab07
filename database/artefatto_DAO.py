@@ -10,80 +10,128 @@ class ArtefattoDAO:
     def __init__(self):
         pass
 
-    def _execute_query(self, query: str, params: tuple = None) -> list[Artefatto]:
-        conn = ConnessioneDB.get_connection()
-        if conn is None:
-            print('Connection error')
-            return []
+    # TODO
 
-        cursor = None
-        rows = []
-        try:
+    @staticmethod
+    def get_all_artefatti():
+        conn = ConnessioneDB.get_connection()
+        result = []
+
+        if conn is not None:
             cursor = conn.cursor(dictionary=True)
-            cursor.execute(query, params or ())
-
-            rows = cursor.fetchall()
-
-        except Exception as e:
-            print(f'Errore query in ArtefattoDAO: {e}')
-
-        finally:
-            if cursor:
-                cursor.close()
-                # ✅ CORREZIONE: Chiudi la connessione (la rilascia al pool)
-            if conn and conn.is_connected():
-                conn.close()
-
-
-        list_artefatti = []
-        for row in rows:
-            list_artefatti.append(Artefatto(
-                id=row.get('id'),
-                nome=row.get('nome'),
-                tipologia=row.get('tipologia'),
-                epoca=row.get('epoca'),
-                id_museo=row.get('id_museo')
-            ))
-        return list_artefatti
-
-
-    def get_all_artefatti(self) -> list[Artefatto]:      # Visualizzare gli artefatti presenti in tutti i musei
-        query = 'SELECT * FROM artefatto'
-        return self._execute_query(query)
-
-    def get_artefatti_museo(self, museo_id: int) -> list[Artefatto]: # Visualizzare gli artefatti di uno specifico museo
-        query = 'SELECT * FROM artefatto WHERE id_museo = %s'
-        return self._execute_query(query, (museo_id,))
-
-    def get_artefatti_epoca(self, epoca: str) -> list[Artefatto]:
-        query = 'SELECT * FROM artefatto WHERE epoca = %s'
-        return self._execute_query(query, (epoca,))
-
-    def get_artefatti_museo_epoca(self, museo_id: int, epoca: str) -> list[Artefatto]:
-        query = 'SELECT * FROM artefatto WHERE id_museo = %s AND epoca = %s'
-        return self._execute_query(query, (museo_id, epoca))
-
-    def get_distinct_epoche(self) -> list[str]:  # ⬅️ Il tipo di ritorno corretto è list[str]
-        conn = ConnessioneDB.get_connection()
-        if conn is None: return []
-
-        epoche = []
-        cursor = None
-        try:
-            query = 'SELECT DISTINCT epoca FROM artefatto WHERE epoca IS NOT NULL ORDER BY epoca'
-
-            cursor = conn.cursor()
+            query = """
+                    SELECT *
+                    FROM artefatto
+                    """
             cursor.execute(query)
+            for row in cursor:
+                artefatto = Artefatto(**row)
+                result.append(artefatto)
+            cursor.close()
+            conn.close()
+            return result
+        else:
+            print('Errore di connessione al database.')
+            return None
 
-            epoche = [row[0] for row in cursor.fetchall()]
 
-        except Exception as e:
-            print(f"Errore nel get_distinct_epoche: {e}")
-        finally:
-            if cursor: cursor.close()
-            if conn and conn.is_connected(): conn.close()
+    @staticmethod
+    def get_artefatti_per_museo(museo: str, epoca: str):
+        conn = ConnessioneDB.get_connection()
+        result = []
 
-        return epoche
+        if conn is not None:
+            cursor = conn.cursor(dictionary=True)
+            query = """
+                    SELECT a.*
+                    FROM artefatto a, museo m
+                    WHERE m.nome = COALESCE(%s, m.nome)
+                    AND a.epoca = COALESCE(%s, a.epoca)
+                    AND a.id_museo = m.id
+                    """
+            cursor.execute(query, (museo,epoca,))
+            for row in cursor:
+                artefatto = Artefatto(**row)
+                result.append(artefatto)
+            cursor.close()
+            conn.close()
+            return result
+        else:
+            print('Errore di connessione al database.')
+            return None
+
+
+    @staticmethod
+    def get_artefatti_per_epoca(epoca):
+        conn = ConnessioneDB.get_connection()
+        result = []
+
+        if conn is not None:
+            cursor = conn.cursor(dictionary=True)
+            query = """
+                    SELECT *
+                    FROM artefatto a, museo m
+                    WHERE epoca = s%
+                    """
+            cursor.execute(query, (epoca,))
+            for row in cursor:
+                artefatto = Artefatto(**row)
+                result.append(artefatto)
+            cursor.close()
+            conn.close()
+            return result
+        else:
+            print('Errore di connessione al database.')
+            return None
+
+
+    @staticmethod
+    def get_artefatti_museo_epoca(museo, epoca):
+        conn = ConnessioneDB.get_connection()
+        result = []
+
+        if conn is not None:
+            cursor = conn.cursor(dictionary=True)
+            query = """
+                    SELECT a.*
+                    FROM artefatto a, museo m
+                    WHERE a.id_museo = m.id
+                    AND m.nome = %s
+                    AND a.epoca = %s
+                    """
+            cursor.execute(query, (museo,epoca,))
+            for row in cursor:
+                artefatto = Artefatto(**row)
+                result.append(artefatto)
+            cursor.close()
+            conn.close()
+            return result
+        else:
+            print('Errore di connessione al database.')
+            return None
+
+    @staticmethod
+    def get_epoche():
+        conn = ConnessioneDB.get_connection()
+        epoche = []
+
+        if conn is not None:
+            cursor = conn.cursor(dictionary=True)
+            query = """
+                    SELECT DISTINCT epoca
+                    FROM artefatto a
+                    """
+            cursor.execute(query)
+            for row in cursor:
+                epoche.append(row['epoca'])
+            cursor.close()
+            conn.close()
+            return epoche
+        else:
+            print('Errore di connessione al database.')
+            return None
+
+
 
 
 

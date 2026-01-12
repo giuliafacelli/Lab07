@@ -21,43 +21,44 @@ class Controller:
     # TODO
 
     def popola_dropdown_musei(self):
-        list_musei = self._model.get_musei()
+        self._view.dropdown_museo.options.clear()
+        self._view.dropdown_museo.options.append(ft.dropdown.Option(None, 'Nessun filtro'))
 
-        option_musei_default = [ft.dropdown.Option(key = 'nessun filtro', text = 'Nessun filtro')]
-        option_musei_nome = [ft.dropdown.Option(key = museo, text = museo) for museo in list_musei]
+        musei = self._model.get_musei()
 
-        option_musei = option_musei_default + option_musei_nome
-        self._view._dd_museo.options = option_musei
+        if musei:
+            for museo in musei:
+                self._view.dropdown_museo.options.append(ft.dropdown.Option(museo.nome))
+        else:
+            self._view.show_alert('Errore nel caricamento dei musei.')
 
-        self._view._dd_museo.value = 'nessun filtro'
         self._view.update()
 
-    def popola_dropdown_epoca(self):
-        list_epoche = self._model.get_epoche()
-        option_epoca_default = [ft.dropdown.Option(key = 'nessun filtro', text = 'Nessun filtro')]
-        option_epoca_nome = [ft.dropdown.Option(key = epoca, text = epoca) for epoca in list_epoche]
+    def popola_dropdown_epoche(self):
+        self._view.dropdown_epoca.options.clear()
+        self._view.dropdown_epoca.options.append(ft.dropdown.Option(None, 'Nessun filtro'))
 
-        option_epoca = option_epoca_default + option_epoca_nome
-        self._view._dd_epoca.options = option_epoca
+        epoche = self._model.get_epoche()
 
-        self._view._dd_epoca.value = 'nessun filtro'
+        if epoche:
+            for epoca in epoche:
+                self._view.dropdown_epoca.options.append(ft.dropdown.Option(epoca))
+        else:
+            self._view.show_alert('Errore nel caricamento delle epoche.')
+
         self._view.update()
+
 
     # CALLBACKS DROPDOWN
     # TODO
-    def seleziona_museo(self, e):
-        value = e.control.value
-        if value is None or str(value).lower() == 'nessun filtro':
-            self.museo_selezionato = None
-        else:
-            self.museo_selezionato = value
+    def aggiorna_valore_museo(self, e):
+        valore = e.control.value
+        self.museo_selezionato = None if valore == 'Nessun filtro' else valore
 
-    def seleziona_epoca(self, e):
-        value = e.control.value
-        if value is None or str(value).lower() == 'nessun filtro':
-            self.epoca_selezionata = None
-        else:
-            self.epoca_selezionata = value
+    def aggiorna_valore_epoca(self, e):
+        valore = e.control.value
+        self.epoca_selezionata = None if valore == 'Nessun filtro' else valore
+
 
     # AZIONE: MOSTRA ARTEFATTI
     # TODO
@@ -66,20 +67,16 @@ class Controller:
         museo = self.museo_selezionato
         epoca = self.epoca_selezionata
 
-        self._view._list_results.controls.clear()
+        self._view.lista_artefatti.controls.clear()
+        lista_artefatti = self._model.get_artefatti_filtrati(museo, epoca)
 
-        try:
-            artefatti = self._model.get_artefatti_filtrati(museo, epoca)
-            if not artefatti:
-                self._view.show_alert('Nessun artefatto corrisponde ai filtri selezionati.')
-            else:
-                for artefatto in artefatti:
-                    self._view._list_results.controls.append(
-                        ft.Text(f"Nome: {artefatto.nome} | Epoca: {artefatto.epoca} | Tipologia: {artefatto.tipologia}")
-                    )
-                    self._view._list_results.controls.append(ft.Container(height=10))
-        except Exception as ex:
-            self._view.show_alert(ex)
+        if lista_artefatti is None:
+            self._view.show_alert('Errore di connessione al database.')
+        elif len(lista_artefatti) == 0:
+            self._view.show_alert('Nessun artefatto trovato per i criteri selezionati.')
+        else:
+            for artefatto in lista_artefatti:
+                self._view.lista_artefatti.controls.append(ft.Text(f'{artefatto}'))
 
         self._view.update()
 
